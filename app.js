@@ -4,57 +4,59 @@ const demoObjects = [
   {
     id: "demo-aurora",
     name: "AURORA-7",
-    speed: 28,
+    speed: 800,
     status: "В полёте",
-    startLat: 13,
-    startLng: 18,
-    endLat: 42,
-    endLng: 78,
-    launchedAt: Date.now() - 38 * 60 * 1000
+    startLat: 55.7558,
+    startLng: 37.6173,
+    endLat: 59.3293,
+    endLng: 18.0686,
+    launchedAt: Date.now() - 24 * 60 * 1000
   },
   {
     id: "demo-nova",
     name: "NOVA-K",
-    speed: 16,
+    speed: 650,
     status: "Подготовка",
-    startLat: 47,
-    startLng: 24,
-    endLat: 17,
-    endLng: 74,
+    startLat: 34.0522,
+    startLng: -118.2437,
+    endLat: 37.7749,
+    endLng: -122.4194,
     launchedAt: null
   },
   {
     id: "demo-echo",
     name: "ECHO-3",
-    speed: 22,
+    speed: 900,
     status: "Доставлена",
-    startLat: 20,
-    startLng: 8,
-    endLat: 32,
-    endLng: 48,
-    launchedAt: Date.now() - 200 * 60 * 1000
+    startLat: 35.6762,
+    startLng: 139.6503,
+    endLat: 31.2304,
+    endLng: 121.4737,
+    launchedAt: Date.now() - 50 * 60 * 1000
   }
 ];
 
 let objects = loadObjects();
 let routeLayers = [];
+let routeById = new Map();
 let flightMarkers = new Map();
+let selectedRouteId = null;
 let pickMode = null;
 let pickStep = "start";
 let pickMarkers = [];
 
 const map = L.map("map", {
-  crs: L.CRS.Simple,
-  center: [30, 50],
-  zoom: 0,
+  center: [35, 10],
+  zoom: 2,
   zoomControl: false,
-  minZoom: -2,
-  maxZoom: 3
+  minZoom: 2,
+  maxZoom: 18
 });
 
-L.imageOverlay("world.svg", [[0, 0], [60, 100]], { interactive: false }).addTo(map);
-map.fitBounds([[0, 0], [60, 100]]);
-
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
 L.control.zoom({ position: "bottomright" }).addTo(map);
 
 const statusColors = {
@@ -76,7 +78,11 @@ function loadObjects() {
 }
 
 function saveObjects() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(objects));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(objects));
+  } catch {
+    showToast("Не удалось сохранить данные в браузере");
+  }
 }
 
 function interpolate(start, end, progress) {
@@ -89,7 +95,15 @@ function interpolate(start, end, progress) {
 function getGameDistance(item) {
   const coordinates = [item.startLat, item.startLng, item.endLat, item.endLng].map(Number);
   if (!coordinates.every(Number.isFinite)) return 0;
-  return Math.hypot(coordinates[2] - coordinates[0], coordinates[3] - coordinates[1]);
+  const [startLat, startLng, endLat, endLng] = coordinates;
+  const radians = Math.PI / 180;
+  const lat1 = startLat * radians;
+  const lat2 = endLat * radians;
+  const deltaLat = (endLat - startLat) * radians;
+  const deltaLng = (endLng - startLng) * radians;
+  const a = Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function getFlightDurationMs(item) {
@@ -118,40 +132,35 @@ function formatDuration(milliseconds) {
 function renderMap() {
   routeLayers.forEach(layer => map.removeLayer(layer));
   routeLayers = [];
+  routeById = new Map();
   flightMarkers = new Map();
+  if (!objects.some(item => item.id === selectedRouteId)) selectedRouteId = null;
 
   objects.forEach(item => {
     const start = [Number(item.startLat), Number(item.startLng)];
     const end = [Number(item.endLat), Number(item.endLng)];
     const color = statusColors[item.status] || statusColors["В полёте"];
-
-    const routePath = Array.from({ length: 65 }, (_, index) =>
-      interpolate(start, end, index / 64)
-    );
-    const route = L.polyline(routePath, {
+    const route = L.polyline([start, end], {
       color,
-      weight: 1.2,
-      opacity: 0.55,
-      dashArray: "5 8"
-    }).addTo(map);
-
+      weight: 2,
+      opacity: 0.8,
+      dashArray: "6 8"
+    });
+    routeById.set(item.id, route);
+    if (item.id === selectedRouteId) route.addTo(map);
+    route.on("click", () => selectRoute(item.id));
     route.bindTooltip(
-      `${escapeHtml(item.name)}<br>${Number(item.speed).toLocaleString("ru-RU")} ед./ч<br>${Math.round(getGameDistance(item)).toLocaleString("ru-RU")} игровых ед. · ${formatDuration(getFlightDurationMs(item))}`,
-      {
-        permanent: false,
-        direction: "top",
-        className: "route-tooltip"
-      }
+      `${escapeHtml(item.name)}<br>${Number(item.speed).toLocaleString("ru-RU")} км/ч<br>${Math.round(getGameDistance(item)).toLocaleString("ru-RU")} игровых км · ${formatDuration(getFlightDurationMs(item))}`,
+      { direction: "top", className: "route-tooltip" }
     );
     routeLayers.push(route);
 
-    const position = interpolate(start, end, getProgress(item));
-    const marker = L.marker(position, {
+    const marker = L.marker(interpolate(start, end, getProgress(item)), {
       icon: L.divIcon({
         className: "rocket-marker",
         html: "",
-        iconSize: [18, 18],
-        iconAnchor: [9, 9]
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
       })
     }).addTo(map);
     marker._icon.style.color = color;
@@ -159,12 +168,29 @@ function renderMap() {
       <div style="min-width:180px">
         <strong>${escapeHtml(item.name)}</strong><br>
         <span style="color:#899da7">Статус:</span> ${escapeHtml(item.status)}<br>
-        <span style="color:#899da7">Скорость игры:</span> ${Number(item.speed).toLocaleString("ru-RU")} ед./ч
+        <span style="color:#899da7">Игровая скорость:</span> ${Number(item.speed).toLocaleString("ru-RU")} км/ч
       </div>
     `);
+    marker.on("click", () => selectRoute(item.id));
     routeLayers.push(marker);
     flightMarkers.set(item.id, marker);
   });
+  renderList();
+}
+
+function selectRoute(id) {
+  selectedRouteId = selectedRouteId === id ? null : id;
+  routeById.forEach((route, routeId) => {
+    if (routeId === selectedRouteId) route.addTo(map);
+    else map.removeLayer(route);
+  });
+  document.querySelectorAll(".rocket-item").forEach(row => {
+    row.classList.toggle("selected", row.dataset.id === selectedRouteId);
+  });
+  if (selectedRouteId) {
+    const route = routeById.get(selectedRouteId);
+    if (route) map.fitBounds(route.getBounds(), { padding: [40, 40], maxZoom: 5 });
+  }
 }
 
 function updateFlightMarkers() {
@@ -192,12 +218,12 @@ function renderList() {
   }
 
   list.innerHTML = objects.map(item => `
-    <div class="rocket-item" data-id="${item.id}">
-      <i class="status-dot" style="background:${statusColors[item.status]}"></i>
+    <div class="rocket-item${item.id === selectedRouteId ? " selected" : ""}" data-id="${escapeHtml(item.id)}">
+      <i class="status-dot" style="background:${statusColors[item.status] || statusColors["В полёте"]}"></i>
       <div>
         <strong>${escapeHtml(item.name)}</strong>
-        <small>${Number(item.speed).toLocaleString("ru-RU")} ед./ч · ${escapeHtml(item.status)}</small>
-        <small>${Math.round(getGameDistance(item)).toLocaleString("ru-RU")} игровых ед.</small>
+        <small>${Number(item.speed).toLocaleString("ru-RU")} км/ч · ${escapeHtml(item.status)}</small>
+        <small>${Math.round(getGameDistance(item)).toLocaleString("ru-RU")} игровых км</small>
         <span class="flight-time" data-flight-time="${escapeHtml(item.id)}"></span>
       </div>
       <div class="item-actions">
@@ -211,7 +237,7 @@ function renderList() {
 function resetForm() {
   document.getElementById("rocketForm").reset();
   document.getElementById("rocketId").value = "";
-  document.getElementById("speed").value = "20";
+  document.getElementById("speed").value = "800";
   document.getElementById("status").value = "В полёте";
   document.getElementById("deleteCurrentRoute").hidden = true;
   updatePointLabels();
@@ -244,7 +270,7 @@ function startPickMode() {
   document.getElementById("adminPanel").classList.remove("open");
   document.getElementById("adminPanel").setAttribute("aria-hidden", "true");
   document.getElementById("pickBanner").hidden = false;
-  document.getElementById("pickBannerText").textContent = "На карте выберите точку пуска";
+  document.getElementById("pickBannerText").textContent = "На карте выберите точку старта";
   document.getElementById("pickMode").textContent = "Отменить выбор";
 }
 
@@ -253,10 +279,7 @@ function stopPickMode() {
   pickMode = null;
   document.getElementById("pickBanner").hidden = true;
   document.getElementById("pickMode").textContent = "Выбрать на карте";
-  if (wasPicking) {
-    document.getElementById("adminPanel").classList.add("open");
-    document.getElementById("adminPanel").setAttribute("aria-hidden", "false");
-  }
+  if (wasPicking) openPanel();
 }
 
 function updatePointLabels() {
@@ -265,9 +288,9 @@ function updatePointLabels() {
   const endLat = document.getElementById("endLat").value;
   const endLng = document.getElementById("endLng").value;
   document.getElementById("startPointStatus").textContent =
-    startLat && startLng ? `X ${Number(startLng).toFixed(1)} · Y ${Number(startLat).toFixed(1)}` : "Не выбрана";
+    startLat && startLng ? `${Number(startLat).toFixed(2)}°, ${Number(startLng).toFixed(2)}°` : "Не выбрана";
   document.getElementById("endPointStatus").textContent =
-    endLat && endLng ? `X ${Number(endLng).toFixed(1)} · Y ${Number(endLat).toFixed(1)}` : "Не выбрана";
+    endLat && endLng ? `${Number(endLat).toFixed(2)}°, ${Number(endLng).toFixed(2)}°` : "Не выбрана";
   const preview = document.getElementById("flightDuration");
   const speed = Number(document.getElementById("speed").value);
   if (startLat && startLng && endLat && endLng && speed > 0) {
@@ -278,7 +301,7 @@ function updatePointLabels() {
       endLng: Number(endLng),
       speed
     };
-    preview.textContent = `${Math.round(getGameDistance(route)).toLocaleString("ru-RU")} игровых ед. · ${formatDuration(getFlightDurationMs(route))}`;
+    preview.textContent = `${Math.round(getGameDistance(route)).toLocaleString("ru-RU")} игровых км · ${formatDuration(getFlightDurationMs(route))}`;
   } else {
     preview.textContent = "Выберите обе точки";
   }
@@ -334,16 +357,17 @@ document.getElementById("panelClose").addEventListener("click", closePanel);
 document.getElementById("pickMode").addEventListener("click", startPickMode);
 document.getElementById("cancelPick").addEventListener("click", stopPickMode);
 document.getElementById("speed").addEventListener("input", updatePointLabels);
+
 document.getElementById("deleteCurrentRoute").addEventListener("click", () => {
   const id = document.getElementById("rocketId").value;
   if (!id) return;
   objects = objects.filter(object => object.id !== id);
+  if (selectedRouteId === id) selectedRouteId = null;
   saveObjects();
   renderMap();
-  renderList();
   refreshFlightTimes();
   resetForm();
-  showToast("Маршрут удалён");
+  showToast("Объект удалён");
 });
 
 document.getElementById("rocketForm").addEventListener("submit", event => {
@@ -356,7 +380,7 @@ document.getElementById("rocketForm").addEventListener("submit", event => {
   const endLat = document.getElementById("endLat").value;
   const endLng = document.getElementById("endLng").value;
   if (![startLat, startLng, endLat, endLng].every(value => value !== "")) {
-    showToast("Сначала выберите на карте точки пуска и цели");
+    showToast("Сначала выберите на карте точки старта и цели");
     return;
   }
   const launchedAt = status === "Подготовка"
@@ -375,15 +399,10 @@ document.getElementById("rocketForm").addEventListener("submit", event => {
     endLng: Number(endLng),
     launchedAt
   };
-
-  if (id) {
-    objects = objects.map(object => object.id === id ? item : object);
-  } else {
-    objects.push(item);
-  }
+  if (id) objects = objects.map(object => object.id === id ? item : object);
+  else objects.push(item);
   saveObjects();
   renderMap();
-  renderList();
   refreshFlightTimes();
   resetForm();
   showToast(id ? "Объект обновлён" : "Объект добавлен");
@@ -397,22 +416,17 @@ document.getElementById("rocketList").addEventListener("click", event => {
   if (!item) return;
 
   if (!button) {
-    map.flyTo([
-      (Number(item.startLat) + Number(item.endLat)) / 2,
-      (Number(item.startLng) + Number(item.endLng)) / 2
-    ], 4);
+    selectRoute(item.id);
     return;
   }
-
   if (button.dataset.action === "delete") {
     objects = objects.filter(object => object.id !== item.id);
+    if (selectedRouteId === item.id) selectedRouteId = null;
     saveObjects();
     renderMap();
-    renderList();
     refreshFlightTimes();
-    showToast("Маршрут удалён");
+    showToast("Объект удалён");
   }
-
   if (button.dataset.action === "edit") {
     document.getElementById("rocketId").value = item.id;
     document.getElementById("name").value = item.name;
@@ -430,18 +444,18 @@ document.getElementById("rocketList").addEventListener("click", event => {
 
 document.getElementById("resetDemo").addEventListener("click", () => {
   objects = structuredClone(demoObjects);
+  selectedRouteId = null;
   saveObjects();
   resetForm();
   renderMap();
-  renderList();
   refreshFlightTimes();
   showToast("Демо-сцена восстановлена");
 });
 
 map.on("click", event => {
   if (!pickMode) return;
-  const lat = event.latlng.lat.toFixed(4);
-  const lng = event.latlng.lng.toFixed(4);
+  const lat = event.latlng.lat.toFixed(5);
+  const lng = event.latlng.lng.toFixed(5);
   const pointMarker = L.marker(event.latlng, {
     icon: L.divIcon({
       className: `pick-marker ${pickStep}`,
@@ -468,6 +482,6 @@ setInterval(() => {
   refreshFlightTimes();
   updateFlightMarkers();
 }, 1000);
+
 renderMap();
-renderList();
 refreshFlightTimes();
