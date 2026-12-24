@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orbital Grid — Fictional Simulation</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">O</span>
+        <div>
+          <strong>ORBITAL GRID</strong>
+          <small>FICTIONAL GAME SIMULATION</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="system-status"><i></i> SIMULATION ONLINE</span>
+        <button id="adminToggle" class="icon-button" type="button" title="Админ-панель" aria-label="Открыть админ-панель">
+          <span>☷</span>
+        </button>
+      </div>
+    </header>
+
+    <aside id="adminPanel" class="admin-panel" aria-hidden="true">
+      <div class="panel-head">
+        <div>
+          <span class="eyebrow">CONTROL PANEL</span>
+          <h2>Сцены полётов</h2>
+        </div>
+        <button id="panelClose" class="close-button" type="button" aria-label="Закрыть">×</button>
+      </div>
+
+      <form id="rocketForm" class="rocket-form">
+        <input type="hidden" id="rocketId" />
+        <label>
+          Название
+          <input id="name" type="text" maxlength="40" placeholder="Например: Aurora-7" required />
+        </label>
+        <div class="form-grid">
+          <label>
+            Игровая скорость, ед./ч
+            <input id="speed" type="number" min="1" max="1000" value="20" required />
+          </label>
+          <label>
+            Статус
+            <select id="status">
+              <option value="В полёте">В полёте</option>
+              <option value="Подготовка">Подготовка</option>
+              <option value="Доставлена">Доставлена</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="coordinate-head">
+          <span>Точки маршрута</span>
+          <button id="pickMode" class="text-button" type="button">Выбрать на карте</button>
+        </div>
+        <div class="point-status-grid">
+          <span>Пуск <strong id="startPointStatus">Не выбрана</strong></span>
+          <span>Цель <strong id="endPointStatus">Не выбрана</strong></span>
+        </div>
+        <input id="startLat" type="hidden" />
+        <input id="startLng" type="hidden" />
+        <input id="endLat" type="hidden" />
+        <input id="endLng" type="hidden" />
+        <div class="duration-preview">
+          <span>Игровая дистанция / расчётное время</span>
+          <strong id="flightDuration">Выберите обе точки</strong>
+        </div>
+
+        <button class="primary-button" type="submit">Сохранить объект</button>
+        <button id="deleteCurrentRoute" class="danger-button" type="button" hidden>Удалить маршрут</button>
+      </form>
+
+      <div class="object-list-head">
+        <span>ОБЪЕКТЫ</span>
+        <button id="resetDemo" class="text-button" type="button">Сбросить демо</button>
+      </div>
+      <div id="rocketList" class="rocket-list"></div>
+    </aside>
+
+    <section class="legend">
+      <span class="legend-title">LAYERS</span>
+      <label><i class="dot cyan"></i> В полёте</label>
+      <label><i class="dot amber"></i> Подготовка</label>
+      <label><i class="dot green"></i> Доставлена</label>
+    </section>
+
+    <div class="fiction-warning" role="note">
+      ИГРОВАЯ СИМУЛЯЦИЯ · Карта, точки, маршруты и расчёты полностью вымышлены и не соответствуют реальным местам или системам.
+    </div>
+
+    <div id="pickBanner" class="pick-banner" hidden>
+      <span id="pickBannerText">На карте выберите точку пуска</span>
+      <button id="cancelPick" type="button">Отмена</button>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

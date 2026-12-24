@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960">
+  <defs>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#24505a" stroke-width="1" opacity=".45"/>
+    </pattern>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#0a1c25"/>
+      <stop offset="1" stop-color="#0d2329"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="960" fill="url(#sea)"/>
+  <rect width="1600" height="960" fill="url(#grid)"/>
+  <g fill="#173b3b" stroke="#39706a" stroke-width="3">
+    <path d="M154 190l75-54 97 21 48 57-19 73-68 25-17 77-65 28-58-44-42-89z"/>
+    <path d="M331 465l70 19 47 82-31 89-42 84-43-56-23-111z"/>
+    <path d="M600 205l71-57 128 28 49 69-47 56-75-7-35 62-77-30-39-62z"/>
+    <path d="M705 409l81-33 77 56 30 86-46 69-35 124-58-27-32-101-54-75z"/>
+    <path d="M876 173l109-54 132 29 58 62-40 64-112 16-71 45-88-43z"/>
+    <path d="M1020 422l67-45 91 24 54 68-31 71-83-12-66-45z"/>
+    <path d="M1107 588l62-26 65 53-12 86-62 67-52-48-30-73z"/>
+    <path d="M1217 229l119-57 128 52 76 82-41 70-118-11-72 47-87-42-39-68z"/>
+    <path d="M1391 621l57-34 84 38 31 69-58 53-81-22-37-51z"/>
+  </g>
+  <g fill="#9ad4c2" font-family="sans-serif" font-size="24" letter-spacing="4" opacity=".75">
+    <text x="190" y="360">VIREL</text>
+    <text x="627" y="355">NORTH REACH</text>
+    <text x="867" y="375">SOLARA</text>
+    <text x="1240" y="425">EASTERN ISLES</text>
+    <text x="388" y="750" font-size="16" opacity=".6">THE GLASS SEA</text>
+  </g>
+  <g fill="none" stroke="#3b7880" stroke-width="2" opacity=".5">
+    <path d="M60 480h1480M800 40v880"/>
+    <circle cx="800" cy="480" r="230"/>
+    <circle cx="800" cy="480" r="420"/>
+  </g>
+</svg>
