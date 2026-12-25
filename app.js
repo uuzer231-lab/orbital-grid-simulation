@@ -45,6 +45,8 @@ let draftPoints = [];
 let pickMode = null;
 let pointsBeforePicking = [];
 let pickMarkers = [];
+let pickRouteLine = null;
+let satelliteMode = false;
 
 const map = L.map("map", {
   center: [35, 10],
@@ -79,8 +81,11 @@ L.control.layers({
   "Спутник — Esri": satelliteLayer
 }, null, { position: "topright" }).addTo(map);
 map.on("baselayerchange", event => {
-  if (event.layer === satelliteLayer) satelliteLabelsLayer.addTo(map);
+  satelliteMode = event.layer === satelliteLayer;
+  if (satelliteMode) satelliteLabelsLayer.addTo(map);
   else map.removeLayer(satelliteLabelsLayer);
+  updateRouteStyles();
+  updatePickRouteLine();
 });
 L.control.zoom({ position: "bottomright" }).addTo(map);
 
@@ -227,6 +232,34 @@ function formatDuration(milliseconds) {
   return `${minutes} мин`;
 }
 
+function getRouteColor() {
+  return satelliteMode ? "#ffffff" : "#111820";
+}
+
+function updateRouteStyles() {
+  const color = getRouteColor();
+  routeById.forEach(route => {
+    route.eachLayer(layer => {
+      if (layer.setStyle) layer.setStyle({ color, fillColor: color });
+    });
+  });
+}
+
+function updatePickRouteLine() {
+  if (pickRouteLine) map.removeLayer(pickRouteLine);
+  pickRouteLine = null;
+  if (!pickMode || draftPoints.length < 2) return;
+  pickRouteLine = L.polyline(
+    draftPoints.map(point => [point.lat, point.lng]),
+    {
+      color: getRouteColor(),
+      weight: 3,
+      opacity: 0.9,
+      interactive: false
+    }
+  ).addTo(map);
+}
+
 function renderMap() {
   routeLayers.forEach(layer => map.removeLayer(layer));
   routeLayers = [];
@@ -236,7 +269,7 @@ function renderMap() {
 
   objects.forEach(item => {
     const points = getRoutePoints(item);
-    const color = statusColors[item.status] || statusColors["В полёте"];
+    const color = getRouteColor();
     const route = L.featureGroup();
     points.slice(1).forEach((point, index) => {
       const segment = L.polyline([
@@ -244,9 +277,8 @@ function renderMap() {
         [point.lat, point.lng]
       ], {
         color,
-        weight: 2,
-        opacity: 0.8,
-        dashArray: "6 8"
+        weight: 3,
+        opacity: 0.9
       });
       segment.on("click", () => selectRoute(item.id));
       segment.bindTooltip(
@@ -425,6 +457,7 @@ function startPickMode() {
   document.getElementById("adminPanel").setAttribute("aria-hidden", "true");
   document.getElementById("pickBanner").hidden = false;
   updatePickBanner();
+  updatePickRouteLine();
 }
 
 function updatePickBanner() {
@@ -440,6 +473,8 @@ function stopPickMode(cancel = false) {
   const wasPicking = Boolean(pickMode);
   if (cancel) draftPoints = pointsBeforePicking.map(point => ({ ...point }));
   pickMode = null;
+  if (pickRouteLine) map.removeLayer(pickRouteLine);
+  pickRouteLine = null;
   pickMarkers.forEach(marker => map.removeLayer(marker));
   pickMarkers = [];
   pointsBeforePicking = [];
@@ -631,6 +666,7 @@ map.on("click", event => {
   }).addTo(map);
   pickMarkers.push(pointMarker);
   draftPoints.push({ lat: Number(lat), lng: Number(lng) });
+  updatePickRouteLine();
   updatePointLabels();
   updatePickBanner();
 });
