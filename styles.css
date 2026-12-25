@@ -258,6 +258,22 @@ body {
 .leaflet-control-attribution { background: rgba(8,13,19,.78) !important; color: #aab8bf !important; }
 .leaflet-control-attribution a { color: #d0e0e5 !important; }
 .leaflet-control-zoom a { background: rgba(8,13,19,.9) !important; color: var(--text) !important; border-color: var(--line) !important; }
+.leaflet-control-layers {
+  border: 1px solid var(--line) !important;
+  border-radius: 3px !important;
+  background: rgba(8,13,19,.92) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,.25) !important;
+}
+.leaflet-control-layers-toggle {
+  width: 38px !important;
+  height: 38px !important;
+  background-color: transparent !important;
+}
+.leaflet-control-layers-expanded { padding: 9px 12px !important; }
+.leaflet-control-layers-separator { border-top-color: var(--line) !important; }
+.leaflet-control-layers label { color: var(--text); font-size: 11px; }
+.leaflet-control-layers input { accent-color: var(--cyan); }
 .rocket-marker { width: 20px; height: 20px; }
 .rocket-marker::before {
   content: "";

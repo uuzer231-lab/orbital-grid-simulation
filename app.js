@@ -53,10 +53,34 @@ const map = L.map("map", {
   maxZoom: 18
 });
 
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+const streetMapLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+});
+const satelliteLayer = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
+  }
+);
+const satelliteLabelsLayer = L.tileLayer(
+  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: 'Labels &copy; Esri, HERE, Garmin, FAO, NOAA, USGS, EPA, and NPS',
+    pane: "overlayPane"
+  }
+);
+streetMapLayer.addTo(map);
+L.control.layers({
+  "Карта — OpenStreetMap": streetMapLayer,
+  "Спутник — Esri": satelliteLayer
+}, null, { position: "topright" }).addTo(map);
+map.on("baselayerchange", event => {
+  if (event.layer === satelliteLayer) satelliteLabelsLayer.addTo(map);
+  else map.removeLayer(satelliteLabelsLayer);
+});
 L.control.zoom({ position: "bottomright" }).addTo(map);
 
 const statusColors = {
