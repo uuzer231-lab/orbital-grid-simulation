@@ -95,9 +95,18 @@
     </section>
 
     <div class="fiction-warning" role="note">
-      <strong>ВЫМЫШЛЕННЫЙ СИМУЛЯТОР</strong>
-      <span>Карта настоящая, но все объекты, полёты, скорости и маршруты вымышлены. Это игровая симуляция: сайт не отслеживает реальные ракеты и не управляет ими.</span>
+      <div>
+        <strong>ВЫМЫШЛЕННЫЙ СИМУЛЯТОР</strong>
+        <span>Карта настоящая, но все объекты, полёты, скорости и маршруты вымышлены. Это игровая симуляция: сайт не отслеживает реальные ракеты и не управляет ими.</span>
+      </div>
+      <button id="warningClose" class="warning-close" type="button" aria-label="Свернуть предупреждение">×</button>
     </div>
+    <button id="warningBadge" class="warning-badge" type="button" aria-label="Показать предупреждение" title="Показать предупреждение" hidden>⚠️</button>
+
+    <aside class="air-targets" aria-live="polite" aria-label="Количество целей в полёте">
+      <i></i>
+      <div><strong id="airTargetCount">0</strong><span>ЦЕЛЕЙ В НЕБЕ</span></div>
+    </aside>
 
     <div id="pickBanner" class="pick-banner" hidden>
       <span id="pickBannerText">На карте выберите точку старта</span>

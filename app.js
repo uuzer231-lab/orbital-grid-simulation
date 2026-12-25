@@ -68,10 +68,19 @@ const statusColors = {
 function loadObjects() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(saved) ? saved.map(item => ({
-      ...item,
-      launchedAt: item.launchedAt ?? (item.status === "В полёте" ? Date.now() : null)
-    })) : structuredClone(demoObjects);
+    if (!Array.isArray(saved)) {
+      const initialObjects = structuredClone(demoObjects);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialObjects));
+      return initialObjects;
+    }
+    let needsSave = false;
+    const loadedObjects = saved.map(item => {
+      const launchedAt = item.launchedAt ?? (item.status === "В полёте" ? Date.now() : null);
+      if (launchedAt !== item.launchedAt) needsSave = true;
+      return { ...item, launchedAt };
+    });
+    if (needsSave) localStorage.setItem(STORAGE_KEY, JSON.stringify(loadedObjects));
+    return loadedObjects;
   } catch {
     return structuredClone(demoObjects);
   }
@@ -176,6 +185,7 @@ function renderMap() {
     flightMarkers.set(item.id, marker);
   });
   renderList();
+  updateAirTargetCount();
 }
 
 function selectRoute(id) {
@@ -202,6 +212,14 @@ function updateFlightMarkers() {
     const end = [Number(item.endLat), Number(item.endLng)];
     marker.setLatLng(interpolate(start, end, getProgress(item, now)));
   });
+}
+
+function updateAirTargetCount() {
+  const now = Date.now();
+  const count = objects.filter(item =>
+    item.status === "В полёте" && getProgress(item, now) < 1
+  ).length;
+  document.getElementById("airTargetCount").textContent = count.toLocaleString("ru-RU");
 }
 
 function escapeHtml(value) {
@@ -357,6 +375,14 @@ document.getElementById("panelClose").addEventListener("click", closePanel);
 document.getElementById("pickMode").addEventListener("click", startPickMode);
 document.getElementById("cancelPick").addEventListener("click", stopPickMode);
 document.getElementById("speed").addEventListener("input", updatePointLabels);
+document.getElementById("warningClose").addEventListener("click", () => {
+  document.querySelector(".fiction-warning").hidden = true;
+  document.getElementById("warningBadge").hidden = false;
+});
+document.getElementById("warningBadge").addEventListener("click", () => {
+  document.querySelector(".fiction-warning").hidden = false;
+  document.getElementById("warningBadge").hidden = true;
+});
 
 document.getElementById("deleteCurrentRoute").addEventListener("click", () => {
   const id = document.getElementById("rocketId").value;
@@ -481,6 +507,7 @@ map.on("click", event => {
 setInterval(() => {
   refreshFlightTimes();
   updateFlightMarkers();
+  updateAirTargetCount();
 }, 1000);
 
 renderMap();
