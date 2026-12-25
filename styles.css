@@ -257,6 +257,7 @@ body {
 
 .leaflet-control-attribution { background: rgba(8,13,19,.78) !important; color: #aab8bf !important; }
 .leaflet-control-attribution a { color: #d0e0e5 !important; }
+.leaflet-top.leaflet-right { top: 150px; }
 .leaflet-control-zoom a { background: rgba(8,13,19,.9) !important; color: var(--text) !important; border-color: var(--line) !important; }
 .leaflet-control-layers {
   border: 1px solid var(--line) !important;
